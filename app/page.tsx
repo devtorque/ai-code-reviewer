@@ -1,11 +1,12 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useState } from 'react'
 import { experimental_useObject as useObject } from '@ai-sdk/react'
 import { reviewSchema } from '@/lib/schema'
 import { CodeInput } from '@/components/CodeInput'
-import { ReviewPanel } from '@/components/ReviewPanel'
+import { ReviewPanel, type PartialReview } from '@/components/ReviewPanel'
 
 function ReviewerContent() {
   const { object, isLoading, error, submit } = useObject({
@@ -17,15 +18,17 @@ function ReviewerContent() {
     <main className="flex-1 min-h-0 flex flex-col md:flex-row">
       <section className="flex flex-col flex-1 min-h-0 md:border-r border-gray-800 p-4">
         <CodeInput
-          onSubmit={(code, language, model) => submit({ code, language, model })}
+          onSubmit={(code, language, model, allowSecrets, apiKey) =>
+            submit({ code, language, model, allowSecrets, apiKey })
+          }
           isLoading={isLoading}
         />
       </section>
       <section className="flex-1 min-h-0 overflow-y-auto p-4">
         <ReviewPanel
-          review={object as any}
+          review={object as PartialReview | undefined}
           isLoading={isLoading}
-          error={error as Error | undefined}
+          error={error}
         />
       </section>
     </main>
@@ -41,9 +44,13 @@ export default function Page() {
         <div className="flex items-center gap-2.5">
           <Image src="/image.png" alt="AI Code Reviewer" width={28} height={28} className="rounded" />
           <h1 className="text-lg font-semibold text-gray-100">AI Code Reviewer</h1>
+          <span className="text-[10px] uppercase font-mono tracking-wider font-semibold bg-blue-900/60 border border-blue-700/60 text-blue-300 px-2 py-0.5 rounded-full">
+            BYOK
+          </span>
         </div>
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => setResetKey(k => k + 1)}
             title="Clear and start a new review"
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-400 border border-gray-700 rounded hover:bg-gray-800 hover:text-gray-200 transition-colors"
@@ -62,7 +69,13 @@ export default function Page() {
 
       <ReviewerContent key={resetKey} />
 
-      <footer className="shrink-0 border-t border-gray-800 px-6 py-2 flex items-center justify-end">
+      <footer className="shrink-0 border-t border-gray-800 px-6 py-2 flex items-center justify-between">
+        <span className="text-xs text-gray-500">
+          Evaluates submitted code in snippet context. See{' '}
+          <Link href="/privacy" className="underline hover:text-gray-400">
+            Privacy & Security
+          </Link>
+        </span>
         <span className="text-xs text-gray-600">
           Built with{' '}
           <a

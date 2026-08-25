@@ -1,1 +1,6 @@
-export type { ReviewResult } from '@/lib/schema'
+export type {
+  ReviewResult,
+  ReviewDimensions,
+  ReviewRequest,
+  SupportedLanguage,
+} from '@/lib/schema'

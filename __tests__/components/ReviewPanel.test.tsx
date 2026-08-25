@@ -5,7 +5,13 @@ import type { ReviewResult } from '@/lib/schema'
 
 const fullReview: ReviewResult = {
   summary: 'This code has several issues.',
-  qualityScore: 4,
+  dimensions: {
+    security: 4,
+    correctness: 5,
+    maintainability: 4,
+    performance: 3,
+    robustness: 4,
+  },
   bugs: [{ line: 'line 9', description: 'Off-by-one error', severity: 'high' }],
   security: [{ description: 'SQL injection', severity: 'high' }],
   suggestions: ['Use parameterised queries'],
@@ -20,11 +26,17 @@ describe('ReviewPanel', () => {
 
   it('shows thinking indicator while loading with no review yet', () => {
     render(<ReviewPanel review={undefined} isLoading={true} error={undefined} />)
-    expect(screen.getByText(/ai is thinking/i)).toBeInTheDocument()
+    expect(screen.getByText(/ai is analyzing snippet/i)).toBeInTheDocument()
   })
 
   it('shows error message when error is provided', () => {
-    render(<ReviewPanel review={undefined} isLoading={false} error={new Error('ANTHROPIC_API_KEY is not set')} />)
+    render(
+      <ReviewPanel
+        review={undefined}
+        isLoading={false}
+        error={new Error('ANTHROPIC_API_KEY is not set')}
+      />
+    )
     expect(screen.getByText(/ANTHROPIC_API_KEY is not set/)).toBeInTheDocument()
   })
 
@@ -33,28 +45,72 @@ describe('ReviewPanel', () => {
     expect(screen.getByText('Looks risky')).toBeInTheDocument()
   })
 
-  it('renders quality score gauge when present', () => {
-    render(<ReviewPanel review={{ qualityScore: 6 }} isLoading={true} error={undefined} />)
+  it('renders quality score gauge and dimensions when all 5 dimensions are present', () => {
+    render(
+      <ReviewPanel
+        review={{
+          dimensions: {
+            security: 8,
+            correctness: 7,
+            maintainability: 8,
+            performance: 6,
+            robustness: 7,
+          },
+        }}
+        isLoading={true}
+        error={undefined}
+      />
+    )
     expect(screen.getByText('Quality Score')).toBeInTheDocument()
+    expect(screen.getByText(/Security \(30%\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/Correctness \(30%\)/i)).toBeInTheDocument()
   })
 
   it('renders bugs when present', () => {
-    render(<ReviewPanel review={{ bugs: [{ line: 'line 9', description: 'Off-by-one error', severity: 'high' }] }} isLoading={true} error={undefined} />)
+    render(
+      <ReviewPanel
+        review={{
+          bugs: [{ line: 'line 9', description: 'Off-by-one error', severity: 'high' }],
+        }}
+        isLoading={true}
+        error={undefined}
+      />
+    )
     expect(screen.getByText('Off-by-one error')).toBeInTheDocument()
   })
 
   it('renders security issues when present', () => {
-    render(<ReviewPanel review={{ security: [{ description: 'SQL injection', severity: 'high' }] }} isLoading={true} error={undefined} />)
+    render(
+      <ReviewPanel
+        review={{
+          security: [{ description: 'SQL injection', severity: 'high' }],
+        }}
+        isLoading={true}
+        error={undefined}
+      />
+    )
     expect(screen.getByText('SQL injection')).toBeInTheDocument()
   })
 
   it('renders suggestions when present', () => {
-    render(<ReviewPanel review={{ suggestions: ['Use a Map'] }} isLoading={true} error={undefined} />)
+    render(
+      <ReviewPanel
+        review={{ suggestions: ['Use a Map'] }}
+        isLoading={true}
+        error={undefined}
+      />
+    )
     expect(screen.getByText('Use a Map')).toBeInTheDocument()
   })
 
   it('renders positives when present', () => {
-    render(<ReviewPanel review={{ positives: ['Good naming'] }} isLoading={true} error={undefined} />)
+    render(
+      <ReviewPanel
+        review={{ positives: ['Good naming'] }}
+        isLoading={true}
+        error={undefined}
+      />
+    )
     expect(screen.getByText('Good naming')).toBeInTheDocument()
   })
 
@@ -74,6 +130,8 @@ describe('ReviewPanel', () => {
     })
     render(<ReviewPanel review={fullReview} isLoading={false} error={undefined} />)
     await userEvent.click(screen.getByRole('button', { name: /copy report/i }))
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining('Quality Score'))
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Overall Quality Score')
+    )
   })
 })

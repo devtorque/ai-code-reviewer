@@ -1,13 +1,13 @@
 'use client'
 
-import type { ReviewResult } from '@/lib/schema'
+import { calculateQualityScore, type ReviewDimensions } from '@/lib/schema'
 import { ScoreGauge } from './ScoreGauge'
 import { IssueCard } from './IssueCard'
 import { SkeletonReview } from './SkeletonReview'
 
-type PartialReview = Partial<{
+export type PartialReview = Partial<{
   summary: string
-  qualityScore: number
+  dimensions: Partial<ReviewDimensions>
   bugs: Array<Partial<{ line: string; description: string; severity: 'low' | 'medium' | 'high' }>>
   security: Array<Partial<{ description: string; severity: 'low' | 'medium' | 'high' }>>
   suggestions: Array<string | undefined>
@@ -34,35 +34,59 @@ function ThinkingDots() {
   )
 }
 
-function formatMarkdown(review: ReviewResult): string {
+function formatMarkdown(review: PartialReview): string {
+  const score = review.dimensions ? calculateQualityScore(review.dimensions) : 0
+  const dims = review.dimensions || {}
+
   const lines: string[] = [
     '# Code Review',
     '',
-    `**Quality Score:** ${review.qualityScore}/10`,
+    `**Overall Quality Score:** ${score}/10`,
+    '',
+    '### Dimension Ratings',
+    `- **Security (30%):** ${dims.security ?? 'N/A'}/10`,
+    `- **Correctness (30%):** ${dims.correctness ?? 'N/A'}/10`,
+    `- **Maintainability (20%):** ${dims.maintainability ?? 'N/A'}/10`,
+    `- **Performance (10%):** ${dims.performance ?? 'N/A'}/10`,
+    `- **Robustness (10%):** ${dims.robustness ?? 'N/A'}/10`,
     '',
     '## Summary',
-    review.summary,
+    review.summary || '',
     '',
     '## Bugs',
-    ...review.bugs.map(b => `- **[${b.severity.toUpperCase()}]** \`${b.line}\`: ${b.description}`),
+    ...(review.bugs || []).map(b => `- **[${(b.severity || 'low').toUpperCase()}]** \`${b.line || 'general'}\`: ${b.description}`),
     '',
     '## Security Issues',
-    ...review.security.map(s => `- **[${s.severity.toUpperCase()}]** ${s.description}`),
+    ...(review.security || []).map(s => `- **[${(s.severity || 'low').toUpperCase()}]** ${s.description}`),
     '',
     '## Suggestions',
-    ...review.suggestions.map(s => `- ${s}`),
+    ...(review.suggestions || []).filter(Boolean).map(s => `- ${s}`),
     '',
     '## Positives',
-    ...review.positives.map(p => `- ✓ ${p}`),
+    ...(review.positives || []).filter(Boolean).map(p => `- ✓ ${p}`),
+    '',
+    '---',
+    '_Automated review of submitted snippet (reviewScope: snippet)._',
   ]
   return lines.join('\n')
 }
 
 export function ReviewPanel({ review, isLoading, error }: ReviewPanelProps) {
   if (error) {
+    let displayMessage = error.message
+    try {
+      const parsed = JSON.parse(error.message)
+      if (parsed && typeof parsed.error === 'string') {
+        displayMessage = parsed.error
+      }
+    } catch {}
+
     return (
-      <div className="rounded-lg border border-red-700 bg-red-900/20 p-4 text-red-400 text-sm">
-        {error.message}
+      <div className="rounded-lg border border-red-700/80 bg-red-950/30 p-4 text-red-300 text-sm space-y-1.5">
+        <div className="flex items-center gap-1.5 font-semibold text-red-400">
+          <span>⚠️ Review Failed</span>
+        </div>
+        <p className="leading-relaxed whitespace-pre-wrap">{displayMessage}</p>
       </div>
     )
   }
@@ -78,16 +102,70 @@ export function ReviewPanel({ review, isLoading, error }: ReviewPanelProps) {
   if (!review && isLoading) {
     return (
       <div className="flex items-center gap-2 text-gray-400 text-sm">
-        <span>AI is thinking</span>
+        <span>AI is analyzing snippet</span>
         <ThinkingDots />
       </div>
     )
   }
 
+  const hasAllDimensions =
+    review?.dimensions?.security !== undefined &&
+    review?.dimensions?.correctness !== undefined &&
+    review?.dimensions?.maintainability !== undefined &&
+    review?.dimensions?.performance !== undefined &&
+    review?.dimensions?.robustness !== undefined
+
+  const calculatedScore = hasAllDimensions && review?.dimensions
+    ? calculateQualityScore(review.dimensions)
+    : undefined
+
   return (
     <div className="space-y-6 pb-4">
-      {review?.qualityScore !== undefined ? (
-        <ScoreGauge score={review.qualityScore} />
+      {calculatedScore !== undefined ? (
+        <div className="space-y-4">
+          <ScoreGauge score={calculatedScore} />
+
+          {/* 5-Dimension Ratings Breakdown */}
+          {review?.dimensions && (
+            <div className="bg-gray-800/50 border border-gray-800 rounded-lg p-3 space-y-2 text-xs">
+              <h4 className="font-semibold text-gray-400 uppercase tracking-wider text-[11px]">
+                Dimension Ratings (Weighted 0–10)
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-gray-300">
+                <div className="bg-gray-900/60 p-2 rounded border border-gray-800">
+                  <span className="text-gray-400 block">Security (30%)</span>
+                  <span className="font-mono font-semibold text-sm text-gray-100">
+                    {review.dimensions.security ?? '—'}/10
+                  </span>
+                </div>
+                <div className="bg-gray-900/60 p-2 rounded border border-gray-800">
+                  <span className="text-gray-400 block">Correctness (30%)</span>
+                  <span className="font-mono font-semibold text-sm text-gray-100">
+                    {review.dimensions.correctness ?? '—'}/10
+                  </span>
+                </div>
+                <div className="bg-gray-900/60 p-2 rounded border border-gray-800">
+                  <span className="text-gray-400 block">Maintainability (20%)</span>
+                  <span className="font-mono font-semibold text-sm text-gray-100">
+                    {review.dimensions.maintainability ?? '—'}/10
+                  </span>
+                </div>
+                <div className="bg-gray-900/60 p-2 rounded border border-gray-800">
+                  <span className="text-gray-400 block">Performance (10%)</span>
+                  <span className="font-mono font-semibold text-sm text-gray-100">
+                    {review.dimensions.performance ?? '—'}/10
+                  </span>
+                </div>
+                <div className="bg-gray-900/60 p-2 rounded border border-gray-800 col-span-2 sm:col-span-1">
+                  <span className="text-gray-400 block">Robustness (10%)</span>
+                  <span className="font-mono font-semibold text-sm text-gray-100">
+                    {review.dimensions.robustness ?? '—'}/10
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       ) : (
         <SkeletonReview />
       )}
@@ -170,14 +248,18 @@ export function ReviewPanel({ review, isLoading, error }: ReviewPanelProps) {
         </section>
       )}
 
-      {!isLoading && review && (
-        <button
-          onClick={() => navigator.clipboard.writeText(formatMarkdown(review as ReviewResult))}
-          className="px-4 py-2 bg-gray-700 text-gray-200 rounded hover:bg-gray-600 transition-colors text-sm font-medium"
-        >
-          Copy Report
-        </button>
-      )}
+      <div className="pt-2 border-t border-gray-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-gray-500">
+        <span>Automated static review · Scope: snippet context</span>
+        {!isLoading && review && (
+          <button
+            type="button"
+            onClick={() => navigator.clipboard.writeText(formatMarkdown(review))}
+            className="px-3 py-1.5 bg-gray-800 text-gray-200 border border-gray-700 rounded hover:bg-gray-700 transition-colors text-xs font-medium"
+          >
+            Copy Report
+          </button>
+        )}
+      </div>
     </div>
   )
 }

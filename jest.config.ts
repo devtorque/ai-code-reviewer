@@ -9,6 +9,9 @@ const config: Config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
+  transformIgnorePatterns: [
+    '/node_modules/(?!(@upstash|uncrypto)/)',
+  ],
 }
 
 export default createJestConfig(config)
