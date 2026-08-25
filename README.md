@@ -4,6 +4,8 @@ A high-performance, privacy-first code review web application that streams struc
 
 Designed for safe public demonstration and production deployment using a **zero application-level persistence, Bring Your Own Key (BYOK)** architecture.
 
+![AI Code Reviewer Preview](./public/ai_code.png)
+
 ---
 
 ## Key Features
