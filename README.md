@@ -1,4 +1,9 @@
 # AI Code Reviewer (BYOK Edition)
+[![CI](https://github.com/devtorque/ai-code-reviewer/actions/workflows/ci.yml/badge.svg)](https://github.com/devtorque/ai-code-reviewer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](http://makeapullrequest.com)
+
+
 
 A high-performance, privacy-first code review web application that streams structured, dimension-weighted static code reviews powered by **Claude Sonnet**, **GPT-4o**, or local **Ollama** models.
 
